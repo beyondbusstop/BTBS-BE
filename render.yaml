@@ -1,0 +1,54 @@
+# Render Blueprint for the BTBS API.
+# Deploy: push this folder to a GitHub repo, then in Render choose
+# New > Blueprint and pick the repo. Values marked `sync: false` are asked for
+# in the dashboard and never stored in git.
+services:
+  - type: web
+    name: btbs-backend
+    runtime: node
+    # free: sleeps after 15 min idle (first request ~1 min) and blocks SMTP
+    # ports (Resend uses HTTPS, so email still works). starter ($7/mo) avoids sleeping.
+    plan: free
+    # Singapore: closest Render region to the Atlas cluster (AWS Hong Kong)
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: RUN_JOBS
+        value: "true"
+      - key: MAPS_PROVIDER
+        value: osm
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      # MongoDB Atlas connection string (free M0 cluster works). In Atlas >
+      # Network Access, allow 0.0.0.0/0 since Render's free IPs are not fixed.
+      - key: MONGO_URI
+        sync: false
+      # Your frontend's address, e.g. https://beyondthebusstop.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      # Email: Resend (HTTP API, works on the free plan).
+      # RESEND_FROM e.g. "Beyond the Bus Stop <noreply@yourdomain.com>" on a
+      # domain verified in Resend.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
+      # Push notifications: npx web-push generate-vapid-keys
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
